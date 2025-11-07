@@ -7,6 +7,8 @@ import ingredientCategoriesRoutes from "./routers/ingredientCategories.js";
 import payTypeRoutes from "./routers/paymentType.js";
 import ratingTypeRoutes from "./routers/ratingType.js";
 import authRoutes from "./routers/login.js";
+import resOwnerRoutes from "./routers/restaurantOwner.js";
+import restaurantRoutes from "./routers/restaurant.js";
 
 import cors from "cors";
 import path from "path";
@@ -37,13 +39,26 @@ app.use(
   "/consumerProfile",
   Express.static(path.join(__dirname + "/public/consumerProfile"))
 );
+
+app.use(
+  "/restaurantImage",
+  Express.static(path.join(__dirname + "/public/restaurantImage"))
+);
+
+app.use(
+  "/resOwnerProfile",
+  Express.static(path.join(__dirname + "/public/resOwnerProfile"))
+);
+
 app.use("/api/admins", adminRoutes);
 app.use("/api/menu_categories", menuCategoriesRoutes);
 app.use("/api/ingredient_categories", ingredientCategoriesRoutes);
 app.use("/api/paymentType", payTypeRoutes);
 app.use("/api/ratingType", ratingTypeRoutes);
 app.use("/api/consumers", consumerRoutes);
-app.use("/api/consumers/auth", authRoutes);
+app.use("/api/auth", authRoutes);
+app.use("/api/restaurantOwner", resOwnerRoutes);
+app.use("/api/restaurant", restaurantRoutes);
 
 app.use((err, req, res, next) => {
   console.error(err.stack);

@@ -1,9 +1,9 @@
 import db from "../database.js";
 import bcrypt, { hash } from "bcrypt";
 
-export const postConsumer = async (req, res) => {
+export const postResOwner = async (req, res) => {
   const q =
-    "INSERT INTO restaurant_owners (`consumersFirstName`,`consumersLastName`,`consumersEmail`,`consumersPhone`,`consumersPassword`,`consumersProfile`) VALUES (?)";
+    "INSERT INTO restaurant_owners (`restaurantownerFirstName`,`restaurantownerLastName`,`restaurantownerEmail`,`restaurantownerPhone`,`restaurantrownerPassword`,`restaurantownerProfile`) VALUES (?)";
 
   const filename = req.file.filename;
 
@@ -21,21 +21,21 @@ export const postConsumer = async (req, res) => {
   ];
   db.query(q, [values], (err, data) => {
     if (err) return res.json(err);
-    return res.json("Added Consumer Successfully!!!");
+    return res.json("Added Restaurant Owner Successfully!!!");
   });
 };
 
-export const getAllConsumer = async (req, res) => {
+export const getAllResOwner = async (req, res) => {
   const page = parseInt(req.query.page) || 1;
   const limit = parseInt(req.query.limit) || 5;
   const offset = (page - 1) * limit;
   console.log(page);
   console.log(offset);
   // fetch paginated data
-  const dataQuery = `SELECT * FROM consumers LIMIT ? OFFSET ?`;
+  const dataQuery = `SELECT * FROM restaurant_owners LIMIT ? OFFSET ?`;
 
   // count total number of records
-  const countQuery = `SELECT COUNT(*) AS total FROM consumers`;
+  const countQuery = `SELECT COUNT(*) AS total FROM restaurant_owners`;
 
   try {
     // Execute both queries
@@ -54,9 +54,9 @@ export const getAllConsumer = async (req, res) => {
       }),
     ]);
     // Transform data to include full URL for consumerProfile
-    const consumers = dataResults.map((consumer) => ({
-      ...consumer,
-      consumersProfile: `http://localhost:8800/consumerProfile/${consumer.consumersProfile}`,
+    const restaurantOwners = dataResults.map((restaurantOwner) => ({
+      ...restaurantOwner,
+      restaurantownerProfile: `http://localhost:8800/consumerProfile/${restaurantOwner.restaurantownerProfile}`,
     }));
 
     // Extract total count
@@ -64,7 +64,7 @@ export const getAllConsumer = async (req, res) => {
 
     // Return both paginated data and total records
     res.json({
-      data: consumers,
+      data: restaurantOwners,
       totalRecords,
     });
   } catch (err) {
@@ -72,15 +72,15 @@ export const getAllConsumer = async (req, res) => {
   }
 };
 
-export const getConsumerByID = async (req, res) => {
-  const consumerID = req.params.id;
-  const dataQuery = `SELECT * FROM consumers WHERE consumersID=?`;
+export const getResOwnerByID = async (req, res) => {
+  const resOwnerID = req.params.id;
+  const dataQuery = `SELECT * FROM restaurant_owners WHERE restaurantownerID=?`;
 
   try {
     // Execute both queries
     const [dataResults] = await Promise.all([
       new Promise((resolve, reject) => {
-        db.query(dataQuery, [consumerID], (err, data) => {
+        db.query(dataQuery, [resOwnerID], (err, data) => {
           if (err) reject(err);
           resolve(data);
         });
@@ -88,20 +88,20 @@ export const getConsumerByID = async (req, res) => {
     ]);
 
     // Transform data to include full URL for adminProfile
-    const consumerInfos = dataResults.map((consumerInfo) => ({
-      ...consumerInfo,
-      consumersProfile: `http://localhost:8800/adminProfile/${consumerInfo.consumersProfile}`,
+    const resOwnerInfos = dataResults.map((resOwnerInfo) => ({
+      ...resOwnerInfo,
+      restaurantownerProfile: `http://localhost:8800/adminProfile/${resOwnerInfo.restaurantownerProfile}`,
     }));
 
     res.json({
-      data: consumerInfos,
+      data: resOwnerInfos,
     });
   } catch (err) {
     res.json(err);
   }
 };
 
-export const getConsumerEmail = async (req, res) => {
+export const getResOwnerEmail = async (req, res) => {
   const { email } = req.query;
 
   if (!email) {
@@ -111,7 +111,7 @@ export const getConsumerEmail = async (req, res) => {
     });
   }
   const q =
-    "SELECT consumersID FROM consumers WHERE LOWER(consumersEmail) = LOWER(?) LIMIT 1";
+    "SELECT restaurantownerID FROM restaurant_owners WHERE LOWER(restaurantownerEmail) = LOWER(?) LIMIT 1";
 
   db.query(q, [email], (err, results) => {
     if (err) {
@@ -132,10 +132,10 @@ export const getConsumerEmail = async (req, res) => {
   });
 };
 
-export const updateConsumer = (req, res) => {
-  const consumerID = req.params.id;
+export const updateResOwner = (req, res) => {
+  const resOwnerID = req.params.id;
   const q =
-    "UPDATE consumers SET `consumersFirstName`=?, `consumersLastName`=?, `consumersEmail`=?, `consumersPhone`=?, `consumersPassword`=?,  `consumersProfile`=? WHERE consumersID =?";
+    "UPDATE restaurant_owners SET `restaurantownerFirstName`=?, `restaurantownerLastName`=?, `restaurantownerEmail`=?, `restaurantownerPhone`=?, `restaurantrownerPassword`=?,  `restaurantownerProfile`=? WHERE restaurantownerID =?";
   const filename = req.file.filename;
 
   const values = [
@@ -147,17 +147,17 @@ export const updateConsumer = (req, res) => {
     filename,
   ];
 
-  db.query(q, [...values, consumerID], (err, data) => {
+  db.query(q, [...values, resOwnerID], (err, data) => {
     if (err) return res.json(err);
-    return res.json("Consumer has been updated successfully");
+    return res.json("Restaurant Owner has been updated successfully");
   });
 };
 
-export const deleteConsumer = (req, res) => {
-  const consumerID = req.params.id;
-  const q = "DELETE FROM consumers WHERE consumersID =?";
-  db.query(q, [consumerID], (err, data) => {
+export const deleteResOwner = (req, res) => {
+  const resOwnerID = req.params.id;
+  const q = "DELETE FROM restaurant_owners WHERE restaurantownerID =?";
+  db.query(q, [resOwnerID], (err, data) => {
     if (err) return res.json(err);
-    return res.json("Consumer has been deleted successfully");
+    return res.json("Restaurant Owner has been deleted successfully");
   });
 };
