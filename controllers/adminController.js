@@ -1,25 +1,27 @@
 import db from "../database.js";
+import bcrypt, { hash } from "bcrypt";
 
-export const postAdmin = (req, res) => {
+export const postAdmin = async (req, res) => {
   const q =
     "INSERT INTO admins (`adminFirstName`,`adminLastName`,`adminEmail`,`adminPhone`,`adminPassword`,`adminPosition`,`adminNRCNo`,`adminAddress`,`adminProfile`) VALUES (?)";
 
   const filename = req.file.filename;
+
+  const password = req.body.password;
+
+  const hashPw = await bcrypt.hash(password, 10);
 
   const values = [
     req.body.firstname,
     req.body.lastname,
     req.body.email,
     req.body.phone,
-    req.body.password,
+    hashPw,
     req.body.position,
     req.body.nrc,
     req.body.address,
     filename,
   ];
-
-  console.log(values);
-
   db.query(q, [values], (err, data) => {
     if (err) return res.json(err);
     return res.json("Added Admin Successfully!!!");

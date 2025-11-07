@@ -1,13 +1,20 @@
 import Express from "express";
 export const app = Express();
 import adminRoutes from "./routers/admin.js";
+import consumerRoutes from "./routers/consumer.js";
 import menuCategoriesRoutes from "./routers/menuCategories.js";
 import ingredientCategoriesRoutes from "./routers/ingredientCategories.js";
 import payTypeRoutes from "./routers/paymentType.js";
 import ratingTypeRoutes from "./routers/ratingType.js";
+import authRoutes from "./routers/login.js";
+
 import cors from "cors";
 import path from "path";
 import { fileURLToPath } from "url";
+
+import { config } from "dotenv"; // <-- Add this
+config();
+
 app.use((req, res, next) => {
   console.log(`${req.method} ${req.url}`);
   next();
@@ -20,15 +27,23 @@ const __dirname = path.dirname(__filename);
 
 app.use(cors({ origin: "*" }));
 app.use(Express.json());
+
 app.use(
   "/adminProfile",
   Express.static(path.join(__dirname + "/public/adminProfile"))
+);
+
+app.use(
+  "/consumerProfile",
+  Express.static(path.join(__dirname + "/public/consumerProfile"))
 );
 app.use("/api/admins", adminRoutes);
 app.use("/api/menu_categories", menuCategoriesRoutes);
 app.use("/api/ingredient_categories", ingredientCategoriesRoutes);
 app.use("/api/paymentType", payTypeRoutes);
 app.use("/api/ratingType", ratingTypeRoutes);
+app.use("/api/consumers", consumerRoutes);
+app.use("/api/consumers/auth", authRoutes);
 
 app.use((err, req, res, next) => {
   console.error(err.stack);
