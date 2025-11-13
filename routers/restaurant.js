@@ -3,8 +3,10 @@ import {
   getAllRes,
   postRestaurant,
   getResByOwnerID,
+  getResByID,
   updateRestaurant,
   deleteRestaurant,
+  getNearbyRes,
 } from "../controllers/restaurantController.js";
 import multer from "multer";
 import path from "path";
@@ -26,10 +28,10 @@ const upload = multer({ storage });
 router.post("/create", upload.single("image"), postRestaurant);
 
 router.get("/selectAll", getAllRes);
-router.get("/select:ownerID", getResByOwnerID);
-
+router.get("/selectByOwnerID:id", getResByOwnerID);
+router.get("/selectByID:id", getResByID);
 router.put("/update:id", upload.single("image"), updateRestaurant);
-
 router.delete("/delete:id", deleteRestaurant);
+router.get("/nearby", getNearbyRes);
 
 export default router;
