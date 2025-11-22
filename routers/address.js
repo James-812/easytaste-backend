@@ -23,11 +23,16 @@ const storage = multer.diskStorage({
 
 const upload = multer({ storage });
 
-router.post("/add", authMiddleware, upload.none(), postAddress);
+router.post("/add", authMiddleware(["consumer"]), upload.none(), postAddress);
 
-router.get("/list", authMiddleware, getAllByConsumerID);
+router.get("/list", authMiddleware(["consumer"]), getAllByConsumerID);
 
-router.put("/default/:id", authMiddleware, upload.none(), updateAddress);
-router.delete("/:id", authMiddleware, deleteAddress);
+router.put(
+  "/default/:id",
+  authMiddleware(["consumer"]),
+  upload.none(),
+  updateAddress
+);
+router.delete("/:id", authMiddleware(["consumer"]), deleteAddress);
 
 export default router;

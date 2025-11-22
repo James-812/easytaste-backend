@@ -4,6 +4,7 @@ import {
   ResLoginAuthentication,
   refreshToken,
   BikerLoginAuth,
+  AdminLoginAuth,
 } from "../controllers/loginController.js";
 
 const router = express.Router();
@@ -11,6 +12,7 @@ const router = express.Router();
 router.post("/login", loginAuthentication);
 router.post("/restaurantLogin", ResLoginAuthentication);
 router.post("/bikerLogin", BikerLoginAuth);
+router.post("/adminLogin", AdminLoginAuth);
 
 router.post("/refresh", refreshToken);
 

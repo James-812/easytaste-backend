@@ -131,25 +131,55 @@ export const getConsumerEmail = async (req, res) => {
   });
 };
 
-export const updateConsumer = (req, res) => {
+export const updateConsumer = async (req, res) => {
   const consumerID = req.params.id;
-  const q =
-    "UPDATE consumers SET `consumersFirstName`=?, `consumersLastName`=?, `consumersEmail`=?, `consumersPhone`=?, `consumersPassword`=?,  `consumersProfile`=? WHERE consumersID =?";
-  const filename = req.file.filename;
 
-  const values = [
-    req.body.firstName,
-    req.body.lastName,
-    req.body.email,
-    req.body.phone,
-    hashPw,
-    filename,
-  ];
+  try {
+    // Get current consumer data first
+    const getCurrentQuery = "SELECT * FROM consumers WHERE consumersID = ?";
+    const currentData = await new Promise((resolve, reject) => {
+      db.query(getCurrentQuery, [consumerID], (err, data) => {
+        if (err) reject(err);
+        resolve(data);
+      });
+    });
 
-  db.query(q, [...values, consumerID], (err, data) => {
-    if (err) return res.json(err);
-    return res.json("Consumer has been updated successfully");
-  });
+    if (currentData.length === 0) {
+      return res.status(404).json({ error: "Consumer not found" });
+    }
+
+    const currentConsumer = currentData[0];
+
+    // Prepare values for update
+    const firstName = req.body.firstName || currentConsumer.consumersFirstName;
+    const lastName = req.body.lastName || currentConsumer.consumersLastName;
+    const email = req.body.email || currentConsumer.consumersEmail;
+    const phone = req.body.phone || currentConsumer.consumersPhone;
+
+    // Handle password - only hash if new password provided
+    let password = currentConsumer.consumersPassword;
+    if (req.body.password && req.body.password.trim() !== "") {
+      password = await bcrypt.hash(req.body.password, 10);
+    }
+
+    // Handle profile image - keep old one if no new file uploaded
+    const filename = req.file
+      ? req.file.filename
+      : currentConsumer.consumersProfile;
+
+    const q =
+      "UPDATE consumers SET `consumersFirstName`=?, `consumersLastName`=?, `consumersEmail`=?, `consumersPhone`=?, `consumersPassword`=?, `consumersProfile`=? WHERE consumersID =?";
+
+    const values = [firstName, lastName, email, phone, password, filename];
+
+    db.query(q, [...values, consumerID], (err, data) => {
+      if (err) return res.status(500).json({ error: err.message });
+      return res.json({ message: "Consumer has been updated successfully" });
+    });
+  } catch (err) {
+    console.error("Update consumer error:", err);
+    return res.status(500).json({ error: "Failed to update consumer" });
+  }
 };
 
 export const deleteConsumer = (req, res) => {

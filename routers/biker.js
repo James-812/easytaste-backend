@@ -9,6 +9,9 @@ import {
   updateBiker,
   upsertBike,
   deleteBike,
+  addBike,
+  updateBike,
+  getBikeById,
 } from "../controllers/bikerController.js";
 import multer from "multer";
 import path from "path";
@@ -33,13 +36,24 @@ router.get("/selectAll", getAllBikers);
 router.get("/selectEmail", getBikerEmail);
 
 router.get("/selectAdmin:id", getBikerByID);
-router.get("/profile", authMiddleware, (req, res, next) => {
+router.get("/profile", authMiddleware(["biker"]), (req, res, next) => {
   console.log("Auth passed, req.auth:", req.auth);
   getBikerProfile(req, res, next);
 });
-router.post("/bike", authMiddleware, upload.none(), upsertBike);
-router.put("/bike", authMiddleware, upload.none(), upsertBike);
-router.delete("/bike", authMiddleware, deleteBike);
+router.post("/bikes", authMiddleware(["biker"]), upload.none(), addBike);
+router.put(
+  "/bikes/:bikeId",
+  authMiddleware(["biker"]),
+  upload.none(),
+  updateBike
+);
+router.delete("/bikes/:bikeId", authMiddleware(["biker"]), deleteBike);
+
+router.get(
+  "/bikes/:bikeId",
+  authMiddleware(["biker", "consumer", "owner"]),
+  getBikeById
+);
 
 router.put("/update:id", upload.single("profile"), updateBiker);
 

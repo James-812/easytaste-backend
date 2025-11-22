@@ -337,7 +337,9 @@ export const refreshToken = async (req, res) => {
     } else if (decoded.ownerID && decoded.role === "owner") {
       payload = { id: decoded.ownerID, email: decoded.email, role: "owner" };
     } else if (decoded.bikerID && decoded.role === "biker") {
-      payload = { id: decoded.ownerID, email: decoded.email, role: "biker" };
+      payload = { id: decoded.bikerID, email: decoded.email, role: "biker" };
+    } else if (decoded.adminID && decoded.role === "admin") {
+      payload = { id: decoded.adminID, email: decoded.email, role: "admin" };
     } else {
       return res.status(401).json({ error: "Invalid refresh token payload" });
     }
@@ -349,5 +351,106 @@ export const refreshToken = async (req, res) => {
     res.json({ accessToken: newAccessToken });
   } catch (err) {
     return res.status(401).json({ error: "Invalid or expired refresh token" });
+  }
+};
+
+export const AdminLoginAuth = async (req, res) => {
+  try {
+    const { email, password, recaptchaToken } = req.body;
+
+    // === RECAPTCHA VERIFICATION ===
+    if (process.env.RECAPTCHA_BYPASS !== "true") {
+      if (!recaptchaToken) {
+        return res.status(400).json({ error: "reCAPTCHA token is missing." });
+      }
+
+      const recaptchaVerification = await fetch(
+        "https://www.google.com/recaptcha/api/siteverify",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: `secret=${process.env.RECAPTCHA_SECRET_KEY}&response=${recaptchaToken}`,
+        }
+      );
+
+      const recaptchaData = await recaptchaVerification.json();
+
+      if (!recaptchaData.success) {
+        return res
+          .status(400)
+          .json({ error: "reCAPTCHA verification failed. Please try again." });
+      }
+    } else {
+      console.log("reCAPTCHA bypassed (dev mode)");
+    }
+    // ================================
+
+    // Query database
+    const dataQuery = `SELECT * FROM admins WHERE adminEmail = ?`;
+
+    const [dataResults] = await Promise.all([
+      new Promise((resolve, reject) => {
+        db.query(dataQuery, [email], (err, data) => {
+          if (err) reject(err);
+          resolve(data);
+        });
+      }),
+    ]);
+
+    if (dataResults.length === 0) {
+      return res.status(401).json({ error: "Admin Not Found" });
+    }
+
+    const admin = dataResults[0];
+
+    // Compare password
+    const isPasswordValid = await bcrypt.compare(password, admin.adminPassword);
+
+    if (!isPasswordValid) {
+      return res.status(401).json({ error: "Invalid password." });
+    }
+
+    // Generate tokens
+    const accessToken = jwt.sign(
+      {
+        id: admin.adminID,
+        email: admin.adminEmail,
+        role: "admin",
+      },
+      process.env.ACCESS_TOKEN_SECRET,
+      { expiresIn: "15m" }
+    );
+
+    const refreshToken = jwt.sign(
+      {
+        adminID: admin.adminID,
+        email: admin.adminEmail,
+        role: "admin",
+      },
+      process.env.REFRESH_TOKEN_SECRET,
+      { expiresIn: "7d" }
+    );
+
+    // Send response
+    res.json({
+      accessToken,
+      refreshToken,
+      admin: {
+        id: admin.adminID,
+        email: admin.adminEmail,
+        name: admin.adminFirstName,
+        profileImage:
+          `http://localhost:8800/adminProfile/${admin.adminProfile}` || null,
+      },
+    });
+  } catch (error) {
+    console.error("ADMIN LOGIN ERROR:", {
+      message: error.message,
+      stack: error.stack,
+      sqlMessage: error.sqlMessage,
+      sql: error.sql,
+    });
+
+    res.status(500).json({ error: "Internal server error." });
   }
 };

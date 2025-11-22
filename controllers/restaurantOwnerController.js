@@ -56,7 +56,7 @@ export const getAllResOwner = async (req, res) => {
     // Transform data to include full URL for consumerProfile
     const restaurantOwners = dataResults.map((restaurantOwner) => ({
       ...restaurantOwner,
-      restaurantownerProfile: `http://localhost:8800/consumerProfile/${restaurantOwner.restaurantownerProfile}`,
+      restaurantownerProfile: `http://localhost:8800/resOwnerProfile/${restaurantOwner.restaurantownerProfile}`,
     }));
 
     // Extract total count
@@ -77,7 +77,6 @@ export const getResOwnerByID = async (req, res) => {
   const dataQuery = `SELECT * FROM restaurant_owners WHERE restaurantownerID=?`;
 
   try {
-    // Execute both queries
     const [dataResults] = await Promise.all([
       new Promise((resolve, reject) => {
         db.query(dataQuery, [resOwnerID], (err, data) => {
@@ -87,17 +86,17 @@ export const getResOwnerByID = async (req, res) => {
       }),
     ]);
 
-    // Transform data to include full URL for adminProfile
+    // Transform data to include full URL for restaurantownerProfile
     const resOwnerInfos = dataResults.map((resOwnerInfo) => ({
       ...resOwnerInfo,
-      restaurantownerProfile: `http://localhost:8800/adminProfile/${resOwnerInfo.restaurantownerProfile}`,
+      restaurantownerProfile: `http://localhost:8800/resOwnerProfile/${resOwnerInfo.restaurantownerProfile}`,
     }));
 
     res.json({
       data: resOwnerInfos,
     });
   } catch (err) {
-    res.json(err);
+    res.status(500).json({ error: err.message });
   }
 };
 
@@ -132,27 +131,60 @@ export const getResOwnerEmail = async (req, res) => {
   });
 };
 
-export const updateResOwner = (req, res) => {
+export const updateResOwner = async (req, res) => {
   const resOwnerID = req.params.id;
-  const q =
-    "UPDATE restaurant_owners SET `restaurantownerFirstName`=?, `restaurantownerLastName`=?, `restaurantownerEmail`=?, `restaurantownerPhone`=?, `restaurantrownerPassword`=?,  `restaurantownerProfile`=? WHERE restaurantownerID =?";
-  const filename = req.file.filename;
 
-  const values = [
-    req.body.firstName,
-    req.body.lastName,
-    req.body.email,
-    req.body.phone,
-    hashPw,
-    filename,
-  ];
+  try {
+    // Get current restaurant owner data first
+    const getCurrentQuery =
+      "SELECT * FROM restaurant_owners WHERE restaurantownerID = ?";
+    const currentData = await new Promise((resolve, reject) => {
+      db.query(getCurrentQuery, [resOwnerID], (err, data) => {
+        if (err) reject(err);
+        resolve(data);
+      });
+    });
 
-  db.query(q, [...values, resOwnerID], (err, data) => {
-    if (err) return res.json(err);
-    return res.json("Restaurant Owner has been updated successfully");
-  });
+    if (currentData.length === 0) {
+      return res.status(404).json({ error: "Restaurant owner not found" });
+    }
+
+    const currentOwner = currentData[0];
+
+    // Prepare values for update
+    const firstName =
+      req.body.firstName || currentOwner.restaurantownerFirstName;
+    const lastName = req.body.lastName || currentOwner.restaurantownerLastName;
+    const email = req.body.email || currentOwner.restaurantownerEmail;
+    const phone = req.body.phone || currentOwner.restaurantownerPhone;
+
+    // Handle password - only hash if new password provided
+    let password = currentOwner.restaurantrownerPassword;
+    if (req.body.password && req.body.password.trim() !== "") {
+      password = await bcrypt.hash(req.body.password, 10);
+    }
+
+    // Handle profile image - keep old one if no new file uploaded
+    const filename = req.file
+      ? req.file.filename
+      : currentOwner.restaurantownerProfile;
+
+    const q =
+      "UPDATE restaurant_owners SET `restaurantownerFirstName`=?, `restaurantownerLastName`=?, `restaurantownerEmail`=?, `restaurantownerPhone`=?, `restaurantrownerPassword`=?, `restaurantownerProfile`=? WHERE restaurantownerID =?";
+
+    const values = [firstName, lastName, email, phone, password, filename];
+
+    db.query(q, [...values, resOwnerID], (err, data) => {
+      if (err) return res.status(500).json({ error: err.message });
+      return res.json({
+        message: "Restaurant owner has been updated successfully",
+      });
+    });
+  } catch (err) {
+    console.error("Update restaurant owner error:", err);
+    return res.status(500).json({ error: "Failed to update restaurant owner" });
+  }
 };
-
 export const deleteResOwner = (req, res) => {
   const resOwnerID = req.params.id;
   const q = "DELETE FROM restaurant_owners WHERE restaurantownerID =?";

@@ -13,12 +13,39 @@ import menuRoutes from "./routers/menu.js";
 import ingredientRoutes from "./routers/ingredient.js";
 import addressRoutes from "./routers/address.js";
 import bikerRoutes from "./routers/biker.js";
-// import bikeRoutes from "./routers/bike.js";
+import orderRoutes from "./routers/order.js";
+import paymentRoutes from "./routers/payment.js";
+import ratingRoutes from "./routers/rating.js";
+import bankInfoRoutes from "./routers/bankInfo.js";
+import commissionRoutes from "./routers/commission.js";
 
 import qs from "qs";
 import cors from "cors";
 import path from "path";
 import { fileURLToPath } from "url";
+
+import { Server } from "socket.io";
+import http from "http";
+
+const server = http.createServer(app);
+const io = new Server(server, {
+  cors: { origin: "*" },
+});
+
+io.on("connection", (socket) => {
+  console.log("Client connected:", socket.id);
+
+  // Join rooms based on user type (e.g., consumer:1, restaurant:2)
+  socket.on("join", ({ userId, role }) => {
+    socket.join(`${role}:${userId}`);
+  });
+
+  socket.on("disconnect", () => {
+    console.log("Client disconnected:", socket.id);
+  });
+});
+
+app.set("io", io);
 
 import { config } from "dotenv";
 config();
@@ -90,13 +117,16 @@ app.use("/api/menu", menuRoutes);
 app.use("/api/ingredient", ingredientRoutes);
 app.use("/api/address", addressRoutes);
 app.use("/api/biker", bikerRoutes);
-// app.use("/api/bike", bikeRoutes);
-
+app.use("/api/orders", orderRoutes);
+app.use("/api/payment", paymentRoutes);
+app.use("/api/rating", ratingRoutes);
+app.use("/api/bankInfo", bankInfoRoutes);
+app.use("/api/commission", commissionRoutes);
 app.use((err, req, res, next) => {
   console.error(err.stack);
   res.status(500).json({ error: "Internal Server Error" });
 });
 
-app.listen(8800, (req, res) => {
+server.listen(8800, () => {
   console.log("Server up");
 });
