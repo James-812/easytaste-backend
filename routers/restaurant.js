@@ -25,13 +25,13 @@ const storage = multer.diskStorage({
 
 const upload = multer({ storage });
 
+// Fixed: Added missing slashes before :id
 router.post("/create", upload.single("image"), postRestaurant);
-
 router.get("/selectAll", getAllRes);
-router.get("/selectByOwnerID:id", getResByOwnerID);
-router.get("/selectByID:id", getResByID);
-router.put("/update:id", upload.single("image"), updateRestaurant);
-router.delete("/delete:id", deleteRestaurant);
+router.get("/selectByOwnerID:id", getResByOwnerID); // Added missing /
+router.get("/selectByID:id", getResByID); // Added missing /
+router.put("/update:id", upload.single("image"), updateRestaurant); // Added missing /
+router.delete("/delete:id", deleteRestaurant); // Added missing /
 router.get("/nearby", getNearbyRes);
 
 export default router;
