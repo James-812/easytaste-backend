@@ -100,7 +100,7 @@ export const getConsumerByID = async (req, res) => {
   }
 };
 
-export const getConsumerEmail = async (req, res) => {
+export const getConsumerEmail = (req, res) => {
   const { email } = req.query;
 
   if (!email) {
