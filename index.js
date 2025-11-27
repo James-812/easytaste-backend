@@ -18,7 +18,7 @@ import paymentRoutes from "./routers/payment.js";
 import ratingRoutes from "./routers/rating.js";
 import bankInfoRoutes from "./routers/bankInfo.js";
 import commissionRoutes from "./routers/commission.js";
-
+import { seedAdmin } from "./controllers/seedAdmin.js";
 import qs from "qs";
 import cors from "cors";
 import path from "path";
@@ -129,4 +129,5 @@ app.use((err, req, res, next) => {
 
 server.listen(8800, () => {
   console.log("Server up");
+  seedAdmin();
 });
